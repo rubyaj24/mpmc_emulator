@@ -36,6 +36,8 @@ import {
   FolderOpen,
 } from 'lucide-react';
 import HeaderDrawer from '@/components/HeaderDrawer';
+import SiteHeader from '@/components/SiteHeader';
+import SiteFooter from '@/components/SiteFooter';
 
 declare global {
   interface Window { chatbase?: string }
@@ -147,58 +149,48 @@ export default function Home() {
       <WelcomeModal open={welcomeOpen} onOpenChange={setWelcomeOpen} />
       <HelpSidebar onOpenWelcome={() => setWelcomeOpen(true)} />
 
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
-        <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
-          <div className="container mx-auto px-4 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Cpu className="w-8 h-8 text-blue-600" />
-                <div>
-                  <h1 className="text-2xl font-bold tracking-tight">
-                    {isMobile
-                      ? processorType === '8086'
-                        ? 'MP Simulator'
-                        : 'MC Simulator'
-                      : processorType === '8086'
-                      ? 'Microprocessor Simulator'
-                      : 'Microcontroller Simulator'}
-                  </h1>
-                  <p className="text-sm text-muted-foreground">
-                    {isMobile 
-                      ? processorType === '8086'
-                         ? 'Intel 8086 Emulator' 
-                         : 'Intel 8051 Emulator' 
-                         : 'Educational'}
-                  </p>
-                </div>
-              </div>
+      <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
+        <SiteHeader
+          title={
+            isMobile
+              ? processorType === '8086'
+                ? 'MP Simulator'
+                : 'MC Simulator'
+              : processorType === '8086'
+              ? 'Microprocessor Simulator'
+              : 'Microcontroller Simulator'
+          }
+          subtitle={
+            isMobile
+              ? processorType === '8086'
+                ? 'Intel 8086 Emulator'
+                : 'Intel 8051 Emulator'
+              : 'Educational'
+          }
+          actions={
+            <>
+              <Select
+                value={processorType}
+                onValueChange={(value: '8086' | '8051') => setProcessorType(value)}
+              >
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="8086">Intel 8086</SelectItem>
+                  <SelectItem value="8051">Intel 8051</SelectItem>
+                </SelectContent>
+              </Select>
+              <HeaderDrawer
+                onOpenHelp={() => setHelpOpen(true)}
+                onOpenMnemonics={() => setMnemonicsOpen(true)}
+                onOpenGithub={() => handleOpenGithub()}
+              />
+            </>
+          }
+        />
 
-              <div className="flex items-center gap-3">
-                <Select
-                  value={processorType}
-                  onValueChange={(value: '8086' | '8051') => setProcessorType(value)}
-                >
-                  <SelectTrigger className="w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="8086">Intel 8086</SelectItem>
-                    <SelectItem value="8051">Intel 8051</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                {/* Keep processor select visible; move other header tools into drawer */}
-                <HeaderDrawer
-                  onOpenHelp={() => setHelpOpen(true)}
-                  onOpenMnemonics={() => setMnemonicsOpen(true)}
-                  onOpenGithub={() => handleOpenGithub()}
-                />
-              </div>
-            </div>
-          </div>
-        </header>
-
-        <main className="container mx-auto px-4 py-6">
+        <main className="container mx-auto px-4 py-6 flex-1">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
               <div className="flex gap-2 flex-nowrap sm:flex-wrap overflow-x-auto">
@@ -262,15 +254,12 @@ export default function Home() {
           </div>
         </main>
 
-        <footer className="border-t mt-12 py-6">
-          <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-            <p>Web-based Microprocessor Simulator</p>
-            <p className="mt-1">
-              Press <kbd className="px-2 py-0.5 bg-muted rounded text-xs font-mono">?</kbd> for
-              keyboard shortcuts
-            </p>
-          </div>
-        </footer>
+        <SiteFooter>
+          <p className="mt-1">
+            Press <kbd className="px-2 py-0.5 bg-muted rounded text-xs font-mono">?</kbd> for
+            keyboard shortcuts
+          </p>
+        </SiteFooter>
       </div>
     </>
   );

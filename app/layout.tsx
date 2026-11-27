@@ -2,7 +2,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
-import ThemeProviderWrapper from '@/components/ThemeProviderWrapper';
+import ThemeProviderWrapper, { markdownThemeScript } from '@/components/ThemeProviderWrapper';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -23,7 +23,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: markdownThemeScript }} />
+      </head>
       <body className={inter.className}>
         <ThemeProviderWrapper>{children}</ThemeProviderWrapper>
       </body>

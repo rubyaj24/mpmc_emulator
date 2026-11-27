@@ -17,13 +17,13 @@ import { Menu, Keyboard, Cpu, FileText, Book, SunMoon, GitFork, Github } from 'l
 import ThemeToggle from './ThemeToggle';
 
 interface HeaderDrawerProps {
-  onOpenHelp: () => void;
-  onOpenMnemonics: () => void;
+  onOpenHelp?: () => void;
+  onOpenMnemonics?: () => void;
   onOpenTutorials?: () => void;
   onOpenGithub?: () => void;
 }
 
-export default function HeaderDrawer({ onOpenHelp, onOpenMnemonics, onOpenTutorials, onOpenGithub }: HeaderDrawerProps) {
+export default function HeaderDrawer({ onOpenHelp, onOpenMnemonics, onOpenTutorials, onOpenGithub = () => window.open('https://github.com/rubyaj24/mpmc_emulator', '_blank') }: HeaderDrawerProps) {
   const [isMobile, setIsMobile] = React.useState(false);
 
   React.useEffect(() => {
@@ -36,14 +36,18 @@ export default function HeaderDrawer({ onOpenHelp, onOpenMnemonics, onOpenTutori
   const content = (
     <div className="p-2 w-full">
       <div className="flex flex-col gap-2 mb-2">
-        <Button variant="ghost" onClick={onOpenHelp} className="w-full justify-start">
-          <Keyboard className="w-4 h-4 mr-2" />
-          Shortcuts
-        </Button>
-        <Button variant="ghost" onClick={onOpenMnemonics} className="w-full justify-start">
-          <Cpu className="w-4 h-4 mr-2" />
-          Mnemonics
-        </Button>
+        {onOpenHelp && (
+          <Button variant="ghost" onClick={onOpenHelp} className="w-full justify-start">
+            <Keyboard className="w-4 h-4 mr-2" />
+            Shortcuts
+          </Button>
+        )}
+        {onOpenMnemonics && (
+          <Button variant="ghost" onClick={onOpenMnemonics} className="w-full justify-start">
+            <Cpu className="w-4 h-4 mr-2" />
+            Mnemonics
+          </Button>
+        )}
         <Button
           variant="ghost"
           onClick={onOpenGithub} className='w-full justify-start'>

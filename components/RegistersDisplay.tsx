@@ -19,7 +19,7 @@ export function RegistersDisplay() {
     <Card className="border-2">
       <div className="p-4">
         <h3 className="font-semibold text-sm mb-3">Registers</h3>
-        <div className="space-y-2 text-sm">
+        <div className="text-sm">
           {processorType === '8086' ? (
             <>
               <RegisterRow label="AX" value={(registers as Registers8086).AX} />
@@ -101,11 +101,11 @@ function RegisterRow({ label, value, width = 4 }: { label: string; value: number
   return (
     <div className="flex justify-between items-center py-1">
       <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{label}</span>
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
         <span className="font-mono text-xs bg-muted px-2 py-1 rounded">
           {formatHex(value, width)}
         </span>
-        <span className="font-mono text-xs text-muted-foreground">
+        <span className="font-mono text-xs text-muted-foreground w-10 text-right tabular-nums">
           {value}
         </span>
       </div>
