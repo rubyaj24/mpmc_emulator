@@ -93,6 +93,12 @@ describe('asmToCircuit', () => {
     expect(bad.errors.map((e) => e.line)).toEqual([2, 3]);
   });
 
+  it('explains that registers cannot become gates', () => {
+    const r = asmToCircuit('MOV A, #10H\nMOV R0, #20H\nADD A, R0');
+    expect(r.errors[0]).toEqual({ line: 2, message: expect.stringMatching(/Register R0 has no gate equivalent/) });
+    expect(r.errors[1].line).toBe(3);
+  });
+
   it('asks for an output when nothing is written', () => {
     expect(asmToCircuit('MOV C, P1.0').errors[0].message).toMatch(/never writes a port pin/);
   });

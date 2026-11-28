@@ -235,7 +235,12 @@ export function asmToCircuit(code: string): ConvertResult<PlacedCircuit> {
 
     const parsed = ops.map(parseOperand);
     if (parsed.some((p) => p === null)) {
-      fail(`Unknown operand in "${ops.join(', ')}"`);
+      const bad = ops.find((o) => parseOperand(o) === null)!.trim().toUpperCase();
+      if (/^(R[0-7]|@R[01]|B|DPTR|SP)$/.test(bad)) {
+        fail(`Register ${bad} has no gate equivalent. Use bits (C, P1.0, 00H) or ports (A, P1) instead`);
+      } else {
+        fail(`"${bad}" is not a bit, port or value the converter understands`);
+      }
       continue;
     }
     const [x, y] = parsed as Operand[];
