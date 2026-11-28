@@ -29,6 +29,14 @@ export function truthTable(type: PartType): TruthTable {
         combinational: false,
         note: 'Q is 1 when the switch is ON and 0 when it is OFF.',
       };
+    case 'CONST':
+      return {
+        inputs: [],
+        outputs: ['Q'],
+        rows: [],
+        combinational: false,
+        note: 'Q is always the chosen level (1 or 0). Click the value to change it.',
+      };
     case 'CLOCK':
       return {
         inputs: [],

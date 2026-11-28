@@ -2,6 +2,7 @@ export type Level = 0 | 1;
 
 export type PartType =
   | 'SWITCH'
+  | 'CONST'
   | 'CLOCK'
   | 'LED'
   | 'NOT'
@@ -29,8 +30,10 @@ export interface PartDef {
 export interface CircuitPart {
   id: string;
   type: PartType;
-  /** SWITCH: 1 when on. */
+  /** SWITCH: 1 when on. CONST: the fixed level. */
   value?: Level;
+  /** Optional pin name such as "P1.0", used when converting to and from 8051 code. */
+  label?: string;
 }
 
 export interface Wire {

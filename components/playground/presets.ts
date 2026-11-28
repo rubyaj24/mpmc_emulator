@@ -19,7 +19,12 @@ const edge = (from: string, to: string): Edge => {
 /** Convert canvas nodes and wires into the simulator's netlist. */
 export function toNetlist(nodes: PartNodeType[], edges: Edge[]): Netlist {
   return {
-    parts: nodes.map((n) => ({ id: n.id, type: n.data.partType, value: n.data.value })),
+    parts: nodes.map((n) => ({
+      id: n.id,
+      type: n.data.partType,
+      value: n.data.value,
+      ...(n.data.label ? { label: n.data.label } : {}),
+    })),
     wires: edges.map((e) => ({
       from: { part: e.source, pin: e.sourceHandle ?? '' },
       to: { part: e.target, pin: e.targetHandle ?? '' },

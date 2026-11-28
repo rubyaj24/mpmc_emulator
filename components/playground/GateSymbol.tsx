@@ -92,6 +92,14 @@ export default function GateSymbol({ type, className }: GateSymbolProps) {
         </>
       );
       break;
+    case 'CONST':
+      shape = (
+        <>
+          <path d="M18 10 H42 M30 10 V34" />
+          <path d="M24 34 H36" />
+        </>
+      );
+      break;
     case 'CLOCK':
       shape = <path d="M6 30 V10 H20 V30 H34 V10 H48 V30 H54" />;
       break;

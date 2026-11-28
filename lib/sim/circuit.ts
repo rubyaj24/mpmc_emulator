@@ -23,7 +23,8 @@ export class Circuit {
     for (const part of netlist.parts) {
       if (this.types.has(part.id)) throw new Error(`Duplicate part id: ${part.id}`);
       this.types.set(part.id, part.type);
-      this.state.set(part.id, part.type === 'SWITCH' ? (part.value ? 1 : 0) : 0);
+      const settable = part.type === 'SWITCH' || part.type === 'CONST';
+      this.state.set(part.id, settable && part.value ? 1 : 0);
       this.drivers.set(part.id, new Map());
     }
     for (const wire of netlist.wires) {
@@ -109,7 +110,8 @@ export class Circuit {
   }
 
   setSwitch(id: string, value: boolean) {
-    if (this.types.get(id) !== 'SWITCH') throw new Error(`${id} is not a switch`);
+    const type = this.types.get(id);
+    if (type !== 'SWITCH' && type !== 'CONST') throw new Error(`${id} is not a switch`);
     this.state.set(id, value ? 1 : 0);
     this.update();
   }

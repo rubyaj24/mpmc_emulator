@@ -15,6 +15,13 @@ export const PARTS: Record<PartType, PartDef> = {
     // state holds the switch position
     evaluate: (_i, state) => ({ Q: state ? 1 : 0 }),
   },
+  CONST: {
+    label: 'Constant',
+    inputs: [],
+    outputs: ['Q'],
+    // state holds the fixed level
+    evaluate: (_i, state) => ({ Q: state ? 1 : 0 }),
+  },
   CLOCK: {
     label: 'Clock',
     inputs: [],

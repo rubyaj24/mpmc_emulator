@@ -10,10 +10,29 @@ import {
   addEdge,
   useEdgesState,
   useNodesState,
+  useReactFlow,
   type Connection,
   type Edge,
 } from '@xyflow/react';
+import { useRouter } from 'next/navigation';
 import { Pause, Play, RotateCcw, StepForward, Trash2 } from 'lucide-react';
+import ConvertDialog, { type ConvertPreview } from '@/components/convert/ConvertDialog';
+import ConvertMenu from '@/components/convert/ConvertMenu';
+import {
+  CIRCUIT_KEY,
+  CODE_8051_KEY,
+  SNAPSHOT_CIRCUIT_KEY,
+  SNAPSHOT_CODE_KEY,
+  applyPins,
+  nodesToPlaced,
+  placedToNodes,
+  readJson,
+  summarize,
+  type SavedCircuit,
+} from '@/components/convert/bridge';
+import { asmToCircuit } from '@/lib/convert/asmToCircuit';
+import { circuitToAsm } from '@/lib/convert/circuitToAsm';
+import { useSimulatorStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Circuit } from '@/lib/sim/circuit';
@@ -25,7 +44,7 @@ import { PRESETS, toNetlist } from './presets';
 import GateSymbol from './GateSymbol';
 import TruthTablePanel from './TruthTablePanel';
 
-const STORAGE_KEY = 'playground-circuit';
+const STORAGE_KEY = CIRCUIT_KEY;
 const nodeTypes = { part: PartNode };
 const SPEEDS = [1, 2, 5, 10, 50];
 
@@ -39,6 +58,10 @@ function PlaygroundInner() {
   const [unstable, setUnstable] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [presetInfo, setPresetInfo] = useState<string | null>(null);
+  const [convertPreview, setConvertPreview] = useState<ConvertPreview | null>(null);
+  const [hasSnapshot, setHasSnapshot] = useState(false);
+  const router = useRouter();
+  const { fitView } = useReactFlow();
   const circuitRef = useRef<Circuit | null>(null);
   const nodesRef = useRef(nodes);
   const edgesRef = useRef(edges);
@@ -63,6 +86,7 @@ function PlaygroundInner() {
       setNodes(PRESETS[0].nodes);
       setEdges(PRESETS[0].edges);
     }
+    setHasSnapshot(!!localStorage.getItem(SNAPSHOT_CIRCUIT_KEY));
     setLoaded(true);
   }, [setNodes, setEdges]);
 
@@ -160,7 +184,11 @@ function PlaygroundInner() {
         id,
         type: 'part',
         position: { x: 60 + offset, y: 60 + offset },
-        data: { partType: type, ...(type === 'SWITCH' ? { value: 0 as Level } : {}) },
+        data: {
+          partType: type,
+          ...(type === 'SWITCH' ? { value: 0 as Level } : {}),
+          ...(type === 'CONST' ? { value: 1 as Level } : {}),
+        },
       },
     ]);
   };
@@ -197,6 +225,119 @@ function PlaygroundInner() {
     setPresetInfo(null);
   };
 
+  const renamePart = useCallback(
+    (id: string) => {
+      const node = nodesRef.current.find((n) => n.id === id);
+      if (!node) return;
+      const answer = window.prompt(
+        '8051 pin name for this part, such as P1.0 (leave empty to remove):',
+        node.data.label ?? '',
+      );
+      if (answer === null) return;
+      const label = answer.trim().toUpperCase();
+      setNodes((all) =>
+        all.map((n) => {
+          if (n.id !== id) return n;
+          const data = { ...n.data };
+          if (label) data.label = label;
+          else delete data.label;
+          return { ...n, data };
+        }),
+      );
+    },
+    [setNodes],
+  );
+
+  const showCircuit = (saved: SavedCircuit, info: string) => {
+    setRunning(false);
+    setNodes(saved.nodes);
+    setEdges(saved.edges);
+    setPresetInfo(info);
+    setTimeout(() => fitView({ padding: 0.2 }), 50);
+  };
+
+  const convertFromConsole = () => {
+    const store = useSimulatorStore.getState();
+    const code = store.processorType === '8051' ? store.code : localStorage.getItem(CODE_8051_KEY);
+    const title = 'Convert Console code to gates';
+    if (!code) {
+      setConvertPreview({
+        title,
+        description: 'There is no 8051 code yet.',
+        errors: [{ message: 'On the Console, select Intel 8051 and write bit code such as MOV C, P1.0.' }],
+        notes: [],
+        confirmLabel: '',
+      });
+      return;
+    }
+    const r = asmToCircuit(code);
+    const s = r.result && summarize(r.result);
+    setConvertPreview({
+      title,
+      description:
+        store.processorType === '8051'
+          ? 'This replaces the circuit on the canvas.'
+          : 'The Console is set to 8086, so your saved 8051 code is used. This replaces the circuit on the canvas.',
+      errors: r.errors,
+      notes: r.notes,
+      preview: s && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dt className="text-muted-foreground">Inputs (switches)</dt>
+          <dd className="font-mono">{s.inputs.join(', ') || 'none'}</dd>
+          <dt className="text-muted-foreground">Gates</dt>
+          <dd className="font-mono">{s.gates}</dd>
+          <dt className="text-muted-foreground">Outputs (LEDs)</dt>
+          <dd className="font-mono">{s.outputs.join(', ')}</dd>
+        </dl>
+      ),
+      confirmLabel: 'Replace circuit',
+      onConfirm: () => {
+        const saved = placedToNodes(r.result!);
+        localStorage.setItem(SNAPSHOT_CIRCUIT_KEY, JSON.stringify(saved));
+        setHasSnapshot(true);
+        showCircuit(saved, 'Converted from Console code. Flip the switches to test it.');
+      },
+    });
+  };
+
+  const convertToConsole = () => {
+    const current = { nodes: nodesRef.current, edges: edgesRef.current };
+    const r = circuitToAsm(nodesToPlaced(current));
+    setConvertPreview({
+      title: 'Convert circuit to 8051 code',
+      description: 'This replaces the 8051 code on the Console and opens it.',
+      errors: r.errors,
+      notes: r.notes,
+      preview: r.result && <pre className="font-mono text-xs">{r.result.code}</pre>,
+      confirmLabel: 'Replace code and open Console',
+      onConfirm: () => {
+        const { code, pins } = r.result!;
+        const labelled = applyPins(current, pins);
+        setNodes(labelled.nodes);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(labelled));
+        localStorage.setItem(CODE_8051_KEY, code);
+        localStorage.setItem(SNAPSHOT_CODE_KEY, code);
+        const store = useSimulatorStore.getState();
+        if (store.processorType !== '8051') store.setProcessorType('8051');
+        useSimulatorStore.getState().setCode(code);
+        router.push('/');
+      },
+    });
+  };
+
+  const revertCircuit = () => {
+    const saved = readJson<SavedCircuit>(SNAPSHOT_CIRCUIT_KEY);
+    if (!saved) return;
+    setConvertPreview({
+      title: 'Go back to the converted circuit',
+      description: 'This replaces the canvas with the circuit from the last conversion, undoing your edits since then.',
+      errors: [],
+      notes: [],
+      confirmLabel: 'Replace circuit',
+      onConfirm: () => showCircuit(saved, 'Back to the last converted circuit.'),
+    });
+  };
+
   const selectedNode =
     nodes.find((n) => n.selected) ??
     nodes.find(
@@ -211,8 +352,8 @@ function PlaygroundInner() {
     : [];
 
   const ctx = useMemo(
-    () => ({ levels, inputLevel, toggleSwitch }),
-    [levels, inputLevel, toggleSwitch],
+    () => ({ levels, inputLevel, toggleSwitch, renamePart }),
+    [levels, inputLevel, toggleSwitch, renamePart],
   );
 
   return (
@@ -269,17 +410,29 @@ function PlaygroundInner() {
               title="Reset state"
             >
               <RotateCcw className="w-4 h-4 sm:mr-2" />
-              <span className="hidden sm:inline">Reset state</span>
+              <span className="hidden sm:inline">Reset</span>
             </Button>
             <div className="ml-auto flex items-center gap-2">
+              <ConvertMenu
+                items={[
+                  { label: 'Convert Console code to gates', onSelect: convertFromConsole },
+                  { label: 'Convert circuit to code (opens Console)', onSelect: convertToConsole },
+                  {
+                    label: 'Go back to the converted circuit',
+                    onSelect: revertCircuit,
+                    disabled: !hasSnapshot,
+                    separated: true,
+                  },
+                ]}
+              />
               <label className="flex items-center gap-2 text-sm">
-                <span className="sr-only xl:not-sr-only">Example</span>
+                <span className="sr-only">Example</span>
                 <select
-                  className="h-9 w-32 sm:w-48 rounded-md border border-input bg-background px-2 text-sm"
+                  className="h-9 w-32 sm:w-44 rounded-md border border-input bg-background px-2 text-sm"
                   value=""
                   onChange={(e) => e.target.value !== '' && loadPreset(Number(e.target.value))}
                 >
-                  <option value="">Load…</option>
+                  <option value="">Load example…</option>
                   {PRESETS.map((p, i) => (
                     <option key={p.name} value={i}>
                       {p.name}
@@ -381,6 +534,7 @@ function PlaygroundInner() {
           </Card>
         </div>
       </div>
+      <ConvertDialog preview={convertPreview} onClose={() => setConvertPreview(null)} />
     </PlaygroundContext.Provider>
   );
 }

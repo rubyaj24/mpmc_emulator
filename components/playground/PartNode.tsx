@@ -6,14 +6,14 @@ import type { Level, PartType } from '@/lib/sim/types';
 import { usePlayground } from './PlaygroundContext';
 import GateSymbol from './GateSymbol';
 
-export type PartNodeData = { partType: PartType; value?: Level };
+export type PartNodeData = { partType: PartType; value?: Level; label?: string };
 export type PartNodeType = Node<PartNodeData, 'part'>;
 
 const ROW = 22;
 
 export default function PartNode({ id, data, selected }: NodeProps<PartNodeType>) {
   const def = PARTS[data.partType];
-  const { levels, inputLevel, toggleSwitch } = usePlayground();
+  const { levels, inputLevel, toggleSwitch, renamePart } = usePlayground();
   const rows = Math.max(def.inputs.length, def.outputs.length, 1);
   const height = Math.max(rows * ROW + 60, 96);
   const pinTop = (i: number, count: number) => `${((i + 1) / (count + 1)) * 100}%`;
@@ -57,20 +57,32 @@ export default function PartNode({ id, data, selected }: NodeProps<PartNodeType>
         </div>
       ))}
 
-      <div className="absolute inset-x-0 top-1 text-center font-medium">{def.label}</div>
+      <div className="absolute inset-x-0 top-1 truncate px-2 text-center font-medium">
+        {def.label}
+        {(data.partType === 'SWITCH' || data.partType === 'LED') && (
+          <button
+            type="button"
+            onClick={() => renamePart(id)}
+            className="nodrag ml-1 font-mono text-muted-foreground hover:text-foreground hover:underline"
+            title="Set the 8051 pin name used when converting to code"
+          >
+            {data.label ?? '+pin'}
+          </button>
+        )}
+      </div>
       <GateSymbol
         type={data.partType}
         className="absolute left-1/2 top-6 h-10 w-14 -translate-x-1/2 pointer-events-none"
       />
 
-      {data.partType === 'SWITCH' && (
+      {(data.partType === 'SWITCH' || data.partType === 'CONST') && (
         <button
           type="button"
           onClick={() => toggleSwitch(id)}
           className="nodrag absolute bottom-1 left-1/2 -translate-x-1/2 border px-2 py-0.5 rounded bg-secondary"
           aria-pressed={data.value === 1}
         >
-          {data.value === 1 ? 'ON' : 'OFF'}
+          {data.partType === 'CONST' ? (data.value === 1 ? '1 (high)' : '0 (low)') : data.value === 1 ? 'ON' : 'OFF'}
         </button>
       )}
       {data.partType === 'LED' && (
