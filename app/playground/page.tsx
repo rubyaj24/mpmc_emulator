@@ -2,6 +2,7 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import HeaderDrawer from '@/components/HeaderDrawer';
 import Playground from '@/components/playground/Playground';
+import { HelpSidebar } from '@/components/HelpSidebar';
 
 export default function PlaygroundPage() {
   return (
@@ -14,6 +15,7 @@ export default function PlaygroundPage() {
       <main className="container mx-auto px-4 py-6 flex-1">
         <Playground />
       </main>
+      <HelpSidebar page="playground" />
       <SiteFooter>
         <p className="mt-1">Click a part to see its symbol and truth table</p>
       </SiteFooter>

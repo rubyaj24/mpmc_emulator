@@ -100,7 +100,7 @@ export default function HeaderDrawer({ onOpenHelp, onOpenMnemonics, onOpenTutori
           <Menu className="w-4 h-4" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-56">
+      <PopoverContent className="w-64" align="end">
         <div className="flex flex-col">{content}</div>
       </PopoverContent>
     </Popover>

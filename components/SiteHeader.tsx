@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CircuitBoard, Cpu, Terminal } from 'lucide-react';
+import { BookOpen, CircuitBoard, Cpu, Terminal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface SiteHeaderProps {
@@ -16,6 +16,7 @@ interface SiteHeaderProps {
 const NAV = [
   { href: '/', label: 'Console', icon: Terminal },
   { href: '/playground', label: 'Playground', icon: CircuitBoard },
+  { href: '/docs', label: 'Docs', icon: BookOpen },
 ];
 
 /** Sticky header shared by every page: brand, section tabs, page actions. */

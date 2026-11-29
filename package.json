@@ -1,6 +1,6 @@
 {
   "name": "nextjs",
-  "version": "2.0.0",
+  "version": "2.5.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "docs:screenshots": "node scripts/docs-screenshots.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
@@ -74,6 +75,7 @@
   },
   "devDependencies": {
     "eslint-config-next": "^15.3.6",
+    "playwright-core": "^1.65.1",
     "vitest": "^3.2.7"
   }
 }
